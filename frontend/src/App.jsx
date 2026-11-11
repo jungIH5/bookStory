@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck } from 'lucide-react';
+import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck, ScanLine } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_URL } from './api';
 import { stripHtml, getDistance, getValidUserId } from './utils';
@@ -28,6 +28,7 @@ import PendingTimeConfirmModal from './components/modals/PendingTimeConfirmModal
 import UserLibraryModal from './components/modals/UserLibraryModal';
 import CreateDiveRoomModal from './components/modals/CreateDiveRoomModal';
 import DiveRoomModal from './components/modals/DiveRoomModal';
+import BarcodeScanModal from './components/modals/BarcodeScanModal';
 
 function App() {
   const [activeTab, setActiveTab] = useState('stack');
@@ -35,6 +36,7 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [showBarcodeScan, setShowBarcodeScan] = useState(false);
   const [searchPage, setSearchPage] = useState(1);
   const [searchHasMore, setSearchHasMore] = useState(false);
   const [isFetchingMoreSearch, setIsFetchingMoreSearch] = useState(false);
@@ -378,6 +380,21 @@ function App() {
     setAnalysisResult(stripHtml(book.description || ''));
     setQuestions({ thematic: [], perspective_shift: [] });
     setIsAnalyzing(false);
+  };
+
+  const handleBarcodeDetected = async (isbn) => {
+    setShowBarcodeScan(false);
+    try {
+      const res = await fetch(`${API_URL}/api/books/by-isbn?isbn=${encodeURIComponent(isbn)}`);
+      if (!res.ok) {
+        setToast({ show: true, message: '해당 바코드로 책을 찾지 못했어요.' });
+        return;
+      }
+      const book = await res.json();
+      handleBookClick(book);
+    } catch {
+      setToast({ show: true, message: '책 정보를 가져오는 중 오류가 발생했습니다.' });
+    }
   };
 
   const handleStackBookClick = (book) => {
@@ -1122,10 +1139,17 @@ function App() {
               onFocus={() => setActiveTab('search')}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
               className="search-input w-full rounded-3xl font-bold outline-none"
-              style={{ padding: '1.125rem 1rem 1.125rem 3.25rem', fontSize: '1rem', color: '#241B45', border: '2px solid rgba(108, 92, 231, 0.18)' }}
+              style={{ padding: '1.125rem 3.5rem 1.125rem 3.25rem', fontSize: '1rem', color: '#241B45', border: '2px solid rgba(108, 92, 231, 0.18)' }}
             />
             <Search style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#8F87B8' }} size={20} />
-            <div style={{ position: 'absolute', right: '1.1rem', top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <button
+              onClick={() => setShowBarcodeScan(true)}
+              title="바코드로 책 찾기"
+              style={{ position: 'absolute', right: '1.1rem', top: '50%', transform: 'translateY(-50%)', width: '1.875rem', height: '1.875rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+            >
+              <ScanLine size={14} style={{ color: '#6C5CE7' }} />
+            </button>
+            <div style={{ position: 'absolute', right: '3.25rem', top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               {isSearching ? (
                 <Loader2 className="animate-spin" size={18} style={{ color: '#6C5CE7' }} />
               ) : (
@@ -1463,6 +1487,16 @@ function App() {
             item={pendingTimeConfirmations[0]}
             onConfirm={(seconds) => handleConfirmPendingTime(pendingTimeConfirmations[0].room_id, seconds)}
             onDismiss={() => setPendingTimeConfirmations(prev => prev.slice(1))}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* 바코드 스캔 모달 */}
+      <AnimatePresence>
+        {showBarcodeScan && (
+          <BarcodeScanModal
+            onDetected={handleBarcodeDetected}
+            onClose={() => setShowBarcodeScan(false)}
           />
         )}
       </AnimatePresence>
