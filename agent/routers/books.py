@@ -9,6 +9,7 @@ from db import get_db
 from graphs.book_analysis import book_analysis_graph
 from auth import get_current_user_id, optional_user_id
 from kakao_books import search_kakao_books, kakao_doc_to_book
+from yes24_books import search_yes24_books, yes24_item_to_book, fetch_yes24_by_isbn
 
 router = APIRouter(prefix="/api/books")
 
@@ -17,6 +18,28 @@ _TAG_RE = re.compile(r"<[^>]+>")
 
 def _strip(text: str) -> str:
     return _TAG_RE.sub("", text or "")
+
+
+def _merge_book_sources(*item_lists) -> list:
+    """여러 검색 소스의 결과를 ISBN 기준으로 합친다. 같은 책이 여러 소스에서 나오면 먼저 나온 항목을
+    기준으로 유지하되, 비어있는 필드는 뒤에 나온 소스의 값으로 채운다 — 예를 들어 카카오 결과엔
+    pages가 아예 없는데 YES24 결과엔 있으면, 중복이라고 버리지 않고 그 값으로 보강한다."""
+    merged = []
+    by_isbn = {}
+    for items in item_lists:
+        for item in items:
+            isbn = (item.get("isbn") or "").replace("-", "")
+            if isbn and isbn in by_isbn:
+                existing = by_isbn[isbn]
+                for key, value in item.items():
+                    if value and not existing.get(key):
+                        existing[key] = value
+                continue
+            item = dict(item)
+            merged.append(item)
+            if isbn:
+                by_isbn[isbn] = item
+    return merged
 
 
 def _ol_to_naver(doc: dict) -> dict:
@@ -43,8 +66,10 @@ async def search_books(query: str, page: int = 1, display: int = 20):
     display = max(1, min(display, 50))  # 카카오 책 검색은 페이지당 최대 50건
 
     tasks = [search_kakao_books(query, size=display, page=page)]
-    # OpenLibrary 보강 결과는 중복 방지가 페이지 간에 걸치면 복잡해지므로 첫 페이지에서만 덧붙인다
+    # YES24/OpenLibrary 보강 결과는 중복 방지가 페이지 간에 걸치면 복잡해지므로 첫 페이지에서만 덧붙인다
     if page == 1:
+        tasks.append(search_yes24_books(query, size=display, page=page))
+
         async def _fetch_openlibrary():
             async with httpx.AsyncClient(timeout=8.0) as client:
                 return await client.get(
@@ -58,25 +83,50 @@ async def search_books(query: str, page: int = 1, display: int = 20):
     kakao_items = [kakao_doc_to_book(d) for d in kakao_data.get("documents", [])]
     meta = kakao_data.get("meta") or {}
 
+    yes24_items = []
     ol_items = []
-    if page == 1 and len(results) > 1:
-        ol_resp = results[1]
+    if page == 1 and len(results) > 2:
+        yes24_raw = results[1] if not isinstance(results[1], Exception) else []
+        yes24_items = [yes24_item_to_book(it) for it in yes24_raw]
+
+        ol_resp = results[2]
         if not isinstance(ol_resp, Exception) and ol_resp.status_code == 200:
             ol_docs = ol_resp.json().get("docs", [])
-            kakao_isbns = {item["isbn"].replace("-", "") for item in kakao_items if item.get("isbn")}
-            for doc in ol_docs:
-                doc_isbns = {isbn.replace("-", "") for isbn in (doc.get("isbn") or [])}
-                if not doc_isbns & kakao_isbns:
-                    ol_items.append(_ol_to_naver(doc))
+            ol_items = [_ol_to_naver(doc) for doc in ol_docs]
+
+    # 카카오를 우선 유지하되, YES24/OpenLibrary에만 있는 필드(특히 카카오엔 아예 없는 pages)는
+    # 같은 ISBN의 카카오 항목에 보강해 넣는다 — 그냥 버리던 예전 방식과 달리 정보 손실이 없다.
+    items = _merge_book_sources(kakao_items, yes24_items, ol_items)
 
     return {
-        "items": kakao_items + ol_items,
+        "items": items,
         "total": meta.get("total_count", 0),
         "start": (page - 1) * display + 1,
         "display": display,
         "page": page,
         "has_more": not meta.get("is_end", True),
     }
+
+
+@router.get("/by-isbn")
+async def get_book_by_isbn(isbn: str):
+    """ISBN13 단건 조회 — 바코드를 스캔해 ISBN 숫자를 이미 알아낸 경우 쓴다(스캔/디코딩 자체는
+    이 API의 역할이 아니고, 프론트에서 카메라로 바코드를 읽어 ISBN 문자열을 뽑아낸 뒤 호출해야 한다).
+    YES24 우선 조회, 못 찾으면 카카오로 재시도."""
+    isbn = (isbn or "").replace("-", "").strip()
+    if not isbn:
+        raise HTTPException(400, "isbn is required")
+
+    book = await fetch_yes24_by_isbn(isbn)
+    if book:
+        return book
+
+    kakao_data = await search_kakao_books(isbn, size=1, sort="accuracy")
+    docs = kakao_data.get("documents", [])
+    if docs:
+        return kakao_doc_to_book(docs[0])
+
+    raise HTTPException(404, "해당 ISBN으로 책을 찾을 수 없습니다.")
 
 
 @router.get("/analyze")
