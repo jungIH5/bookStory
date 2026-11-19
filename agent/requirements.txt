@@ -10,6 +10,8 @@ python-multipart>=0.0.9
 python-jose[cryptography]>=3.3.0
 bcrypt>=4.0.0
 slowapi>=0.1.9
+pywebpush>=2.0.0
+apscheduler>=3.10.0
 # 녹음 분석(화자 분리) 기능은 이미지 용량 절감을 위해 비활성화 상태.
 # 다시 켜려면 아래 4개 + Dockerfile의 torch/torchaudio 설치를 복원할 것:
 #   pyannote.audio>=3.1.0
