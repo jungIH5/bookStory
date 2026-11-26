@@ -14,7 +14,8 @@ load_dotenv(Path(__file__).parent.parent / "backend" / ".env")
 
 import db
 from rate_limiter import limiter
-from routers import books, clubs, community, users, sessions, tendency, recommendations, reading, oauth, friends, highlights, dive, admin
+from reminder_scheduler import start_scheduler, stop_scheduler
+from routers import books, clubs, community, users, sessions, tendency, recommendations, reading, oauth, friends, highlights, dive, admin, push
 # recordings 라우터는 이미지 용량 절감을 위해 미탑재 상태 (torch/pyannote 의존성 제거).
 # 코드는 agent/routers/recordings.py, agent/graphs/recording_analysis.py, agent/nodes/ 에 그대로 남아있음 —
 # 다시 켜려면 requirements.txt에 pyannote.audio/scipy/soundfile/pydub 복원 + Dockerfile에 torch 설치 복원 후,
@@ -39,7 +40,9 @@ def _warn_insecure_defaults():
 async def lifespan(app: FastAPI):
     _warn_insecure_defaults()
     await db.init_pool()
+    start_scheduler()
     yield
+    stop_scheduler()
     await db.close_pool()
 
 
@@ -72,6 +75,7 @@ app.include_router(friends.router)
 app.include_router(highlights.router)
 app.include_router(dive.router)
 app.include_router(admin.router)
+app.include_router(push.router)
 
 
 @app.get("/health")

@@ -558,6 +558,19 @@ async def _init_db():
             except Exception:
                 pass
 
+            # 독서모임 시작 10분 전 Web Push 알림 — 방마다 한 번만 보내도록 플래그로 관리
+            await conn.execute("ALTER TABLE dive_rooms ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN NOT NULL DEFAULT FALSE")
+            await conn.execute("""
+                CREATE TABLE IF NOT EXISTS push_subscriptions (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                    endpoint TEXT NOT NULL UNIQUE,
+                    p256dh TEXT NOT NULL,
+                    auth TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
             # 샘플 게시물/댓글 시딩
             post_count = await conn.fetchval("SELECT COUNT(*) FROM posts")
             if post_count == 0:

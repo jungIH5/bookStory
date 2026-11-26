@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck, ScanLine } from 'lucide-react';
+import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck, ScanLine, Bell, BellOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_URL } from './api';
 import { stripHtml, getDistance, getValidUserId } from './utils';
 import { OWL_WAVING_IMAGE } from './character';
+import { isPushSupported, getExistingPushSubscription, subscribeToPush, unsubscribeFromPush } from './pushNotifications';
 
 import StackTab from './components/tabs/StackTab';
 import SearchTab from './components/tabs/SearchTab';
@@ -37,6 +38,8 @@ function App() {
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showBarcodeScan, setShowBarcodeScan] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const [searchPage, setSearchPage] = useState(1);
   const [searchHasMore, setSearchHasMore] = useState(false);
   const [isFetchingMoreSearch, setIsFetchingMoreSearch] = useState(false);
@@ -169,6 +172,33 @@ function App() {
     fetchCommunityPosts();
     fetchDiveRooms();
   }, [user?.id]);
+
+  // 로그인 상태에서 이미 브라우저에 알림 구독이 돼있는지 확인해 토글 상태를 맞춰준다
+  // (기기/브라우저를 새로 열었을 때는 구독이 없으니 자동으로 꺼진 채로 보임).
+  useEffect(() => {
+    if (!user || !isPushSupported()) { setPushEnabled(false); return; }
+    getExistingPushSubscription().then(sub => setPushEnabled(!!sub)).catch(() => setPushEnabled(false));
+  }, [user?.id]);
+
+  const handleTogglePush = async () => {
+    if (!user?.token || pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (pushEnabled) {
+        await unsubscribeFromPush(user.token);
+        setPushEnabled(false);
+        setToast({ show: true, message: '독서모임 알림을 껐어요.' });
+      } else {
+        await subscribeToPush(user.token);
+        setPushEnabled(true);
+        setToast({ show: true, message: '독서모임 시작 10분 전에 알려드릴게요.' });
+      }
+    } catch (e) {
+      setToast({ show: true, message: e.message || '알림 설정 중 오류가 발생했습니다.' });
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   useEffect(() => {
     const iv = setInterval(fetchDiveRooms, 20000);
@@ -1075,6 +1105,16 @@ function App() {
 
           {user && (
             <div className="flex items-center gap-2">
+              {isPushSupported() && (
+                <button
+                  onClick={handleTogglePush}
+                  disabled={pushBusy}
+                  title={pushEnabled ? '독서모임 알림 끄기' : '독서모임 시작 10분 전 알림 받기'}
+                  style={{ cursor: pushBusy ? 'default' : 'pointer', width: '2rem', height: '2rem', borderRadius: '9999px', background: pushEnabled ? 'rgba(108, 92, 231,0.2)' : 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                >
+                  {pushBusy ? <Loader2 className="animate-spin" size={13} style={{ color: '#6C5CE7' }} /> : pushEnabled ? <Bell size={13} style={{ color: '#6C5CE7' }} /> : <BellOff size={13} style={{ color: '#8F87B8' }} />}
+                </button>
+              )}
               <label title="목소리 샘플 등록" style={{ cursor: 'pointer', width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.12)', border: '1px solid rgba(108, 92, 231,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 {voiceSampleUploading ? <Loader2 className="animate-spin" size={13} style={{ color: '#6C5CE7' }} /> : <Mic size={13} style={{ color: '#6C5CE7' }} />}
                 <input type="file" accept="audio/*" style={{ display: 'none' }} onChange={handleUploadVoiceSample} disabled={voiceSampleUploading} />

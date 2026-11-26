@@ -46,3 +46,11 @@ services:
       # OAuth 콜백 redirect_uri에 쓰이는 프론트 도메인
       - key: FRONTEND_URL
         sync: false
+      # Web Push(독서모임 시작 10분 전 알림) — 로컬에서 생성한 VAPID 키 쌍을 그대로 붙여넣을 것
+      # (환경마다 새로 만들면 기존에 구독한 브라우저들이 전부 무효화됨)
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_CLAIM_EMAIL
+        sync: false
