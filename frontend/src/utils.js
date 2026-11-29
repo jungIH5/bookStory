@@ -38,6 +38,12 @@ export const renderMarkdown = (text) => {
     .replace(/\n/g, '<br>');
 };
 
+// 로그인한 유저가 있으면 Authorization 헤더를, 없으면 빈 객체를 반환한다 — fetch 호출마다
+// `user?.token ? {...} : {}` 조건문을 반복해서 쓰던 걸 한 곳으로 모았다. extra로 Content-Type 등
+// 다른 헤더를 같이 넘길 수 있다.
+export const authHeaders = (user, extra = {}) =>
+  user?.token ? { Authorization: `Bearer ${user.token}`, ...extra } : extra;
+
 export const getValidUserId = (user) => {
   if (!user?.id) return null;
   const n = parseInt(user.id);
