@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck, ScanLine, Bell, BellOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_URL } from './api';
-import { stripHtml, getDistance, getValidUserId } from './utils';
+import { stripHtml, getDistance, getValidUserId, authHeaders } from './utils';
 import { OWL_WAVING_IMAGE } from './character';
 import { isPushSupported, getExistingPushSubscription, subscribeToPush, unsubscribeFromPush } from './pushNotifications';
 
@@ -249,7 +249,7 @@ function App() {
     if (!user?.token) return;
     try {
       const res = await fetch(`${API_URL}/api/dive/rooms/active`, {
-        headers: { Authorization: `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       if (res.ok) setActiveDiveRoom(await res.json());
     } catch {}
@@ -259,7 +259,7 @@ function App() {
     if (!user?.token) return;
     try {
       const res = await fetch(`${API_URL}/api/dive/pending-confirmations`, {
-        headers: { Authorization: `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       if (res.ok) setPendingTimeConfirmations(await res.json());
     } catch {}
@@ -270,7 +270,7 @@ function App() {
     try {
       const res = await fetch(`${API_URL}/api/dive/rooms/${roomId}/confirm-time`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ seconds }),
       });
       if (res.ok) setToast({ show: true, message: '독서 시간이 기록됐어요' });
@@ -284,7 +284,7 @@ function App() {
     try {
       const res = await fetch(`${API_URL}/api/dive/rooms`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ ...formData, host_name: user.name }),
       });
       if (res.ok) {
@@ -540,7 +540,7 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/api/books/read`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${user.token}` },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           title: book.title, author: book.author, image: book.image,
           publisher: book.publisher, isbn: book.isbn, pages: currentBookPages,
@@ -570,7 +570,7 @@ function App() {
     const snapshot = readBooks;
     setReadBooks(prev => prev.filter(b => b.id !== bookId));
     try {
-      const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+      const authH = authHeaders(user);
       const res = await fetch(`${API_URL}/api/books/read/${bookId}`, { method: 'DELETE', headers: authH });
       if (!res.ok) {
         setReadBooks(snapshot);
@@ -589,7 +589,7 @@ function App() {
     if (!selectedBook?.id || String(selectedBook.id).startsWith('temp-')) return;
     setIsSavingImpression(true);
     try {
-      const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+      const authH = authHeaders(user);
       if (currentBookPages > 0 && currentBookPages !== selectedBook.pages) {
         await fetch(`${API_URL}/api/books/read/${selectedBook.id}/pages`, {
           method: 'PATCH',
@@ -616,7 +616,7 @@ function App() {
     if (!clubForm.name || !clubForm.location) return alert('모집 정보를 모두 입력해주세요.');
     setIsSavingClub(true);
     try {
-      const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+      const authH = authHeaders(user);
       const response = await fetch(`${API_URL}/api/clubs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authH },
@@ -639,7 +639,7 @@ function App() {
     const uid = getValidUserId(user);
     if (!uid) return alert('유효하지 않은 계정입니다. 다시 로그인해주세요.');
     const isJoined = joinedClubs.has(clubId);
-    const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+    const authH = authHeaders(user);
     try {
       if (isJoined) {
         const res = await fetch(`${API_URL}/api/clubs/${clubId}/leave`, {
@@ -675,7 +675,7 @@ function App() {
         ? { ...p, liked: !p.liked, likes: p.liked ? Math.max(0, (p.likes || 1) - 1) : (p.likes || 0) + 1 }
         : p
     ));
-    const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+    const authH = authHeaders(user);
     try {
       await fetch(`${API_URL}/api/community/posts/${postId}/like`, {
         method: 'POST',
@@ -690,7 +690,7 @@ function App() {
     const contentText = postForm.content.replace(/<[^>]+>/g, '').trim();
     if (!postForm.title.trim() || !contentText) return alert('제목과 내용을 입력해주세요.');
     setIsSubmittingPost(true);
-    const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+    const authH = authHeaders(user);
     try {
       const response = await fetch(`${API_URL}/api/community/posts`, {
         method: 'POST',
@@ -719,7 +719,7 @@ function App() {
     try {
       const res = await fetch(`${API_URL}/api/community/posts/${selectedPost.id}/book-tag`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify(action === 'edit'
           ? { action, book_title: stripHtml(book.title), book_isbn: book.isbn || '', book_image: book.image || '' }
           : { action }),
@@ -735,7 +735,7 @@ function App() {
   const handleSubmitComment = async () => {
     if (!commentInput.trim() || !user) return;
     setIsSubmittingComment(true);
-    const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+    const authH = authHeaders(user);
     try {
       await fetch(`${API_URL}/api/community/posts/${selectedPost.id}/comments`, {
         method: 'POST',
@@ -753,7 +753,7 @@ function App() {
     if (!replyInput.trim() || !user) return;
     setIsSubmittingComment(true);
     const content = replyingToMention ? `${replyingToMention}${replyInput.trim()}` : replyInput.trim();
-    const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+    const authH = authHeaders(user);
     try {
       await fetch(`${API_URL}/api/community/posts/${selectedPost.id}/comments`, {
         method: 'POST',
@@ -771,7 +771,7 @@ function App() {
 
   const handleDeleteComment = async (commentId) => {
     if (!user?.token) return;
-    const authH = { Authorization: `Bearer ${user.token}` };
+    const authH = authHeaders(user);
     await fetch(`${API_URL}/api/community/posts/${selectedPost.id}/comments/${commentId}`, {
       method: 'DELETE', headers: authH,
     });
@@ -782,7 +782,7 @@ function App() {
   const handleSubmitReview = async () => {
     if (!myRating || !user) return;
     setIsSubmittingReview(true);
-    const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+    const authH = authHeaders(user);
     try {
       await fetch(`${API_URL}/api/clubs/${selectedClub.id}/reviews`, {
         method: 'POST',
@@ -805,7 +805,7 @@ function App() {
     setIsFetchingTendency(true);
     try {
       const res = await fetch(`${API_URL}/api/tendency/${user.id}`, {
-        headers: { 'Authorization': `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       const data = await res.json();
       setTendencyResult(data);
@@ -819,7 +819,7 @@ function App() {
     setIsFetchingRecs(true);
     try {
       const res = await fetch(`${API_URL}/api/recommendations/${user.id}`, {
-        headers: { 'Authorization': `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       const data = await res.json();
       setRecommendations(data.recommendations || []);
@@ -834,7 +834,7 @@ function App() {
       // 로그인 상태이고 DB에 없는 책이면 먼저 서재에 등록
       let readBookId = selectedBook?.id || null;
       if (user?.token && selectedBook && !readBookId) {
-        const authH = { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' };
+        const authH = authHeaders(user, { 'Content-Type': 'application/json' });
         const res = await fetch(`${API_URL}/api/books/read`, {
           method: 'POST', headers: authH,
           body: JSON.stringify({ title: stripHtml(selectedBook.title), author: selectedBook.author || '', image: selectedBook.image || '', isbn: selectedBook.isbn || '', publisher: selectedBook.publisher || '', status: 'reading' }),
@@ -847,10 +847,7 @@ function App() {
       }
       const response = await fetch(`${API_URL}/api/sessions`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(user?.token ? { 'Authorization': `Bearer ${user.token}` } : {}),
-        },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           read_book_id: readBookId,
           book_title: selectedBook ? stripHtml(selectedBook.title) : null,
@@ -923,7 +920,7 @@ function App() {
     setTimerSeconds(0);
     setTimerRunning(false);
     if (!user?.token || !book) return;
-    const authH = { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' };
+    const authH = authHeaders(user, { 'Content-Type': 'application/json' });
     try {
       // 서재에서 책 찾기 (제목 매칭)
       const existingBook = readBooks.find(b => stripHtml(b.title) === book.title);
@@ -969,7 +966,7 @@ function App() {
     try {
       const res = await fetch(`${API_URL}/api/users/${user.id}`, {
         method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify(updates),
       });
       if (res.ok) {
@@ -1014,7 +1011,7 @@ function App() {
     if (!user?.token) return;
     try {
       const res = await fetch(`${API_URL}/api/friends/requests`, {
-        headers: { Authorization: `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       if (res.ok) setFriendRequests(await res.json());
     } catch {}
@@ -1025,7 +1022,7 @@ function App() {
     try {
       await fetch(`${API_URL}/api/friends/${friendshipId}/accept`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       setFriendRequests(prev => prev.filter(r => r.id !== friendshipId));
       setToast({ show: true, message: '친구 요청을 수락했습니다!' });
@@ -1037,7 +1034,7 @@ function App() {
     try {
       await fetch(`${API_URL}/api/friends/${friendshipId}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${user.token}` },
+        headers: authHeaders(user),
       });
       setFriendRequests(prev => prev.filter(r => r.id !== friendshipId));
     } catch {}
@@ -1048,7 +1045,7 @@ function App() {
     setSelectedPost(null);
     setPostComments([]);
     try {
-      const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+      const authH = authHeaders(user);
       await fetch(`${API_URL}/api/community/posts/${postId}`, {
         method: 'DELETE',
         headers: authH,
@@ -1064,7 +1061,7 @@ function App() {
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const authH = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+      const authH = authHeaders(user);
       const res = await fetch(`${API_URL}/api/users/${user.id}/voice-sample`, { method: 'POST', headers: authH, body: formData });
       if (!res.ok) throw new Error();
       alert('목소리 샘플이 등록되었습니다.');
