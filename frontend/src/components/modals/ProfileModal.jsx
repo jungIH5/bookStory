@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, User, MapPin, Eye, EyeOff, Loader2, MessageSquareDashed, MessageSquare, Camera, Trash2 } from 'lucide-react';
 import { searchKakaoLocation } from '../../utils';
+import { MODAL_CLOSE_BUTTON_STYLE } from '../../constants';
 
 const MAX_PROFILE_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -85,7 +86,7 @@ export default function ProfileModal({ user, onClose, onSave }) {
             <User size={18} style={{ color: '#6C5CE7' }} />
             <h2 style={{ fontSize: '1.125rem', fontWeight: 900, letterSpacing: '-0.02em' }}>프로필 수정</h2>
           </div>
-          <button onClick={onClose} style={{ background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.12)', width: '2rem', height: '2rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}>
+          <button onClick={onClose} style={MODAL_CLOSE_BUTTON_STYLE}>
             <X size={15} />
           </button>
         </div>

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, Plus, Loader2, Search } from 'lucide-react';
 import { API_URL } from '../../api';
 import { stripHtml } from '../../utils';
+import { MODAL_CLOSE_BUTTON_STYLE } from '../../constants';
 
 export default function WritePostModal({ postForm, setPostForm, isSubmitting, onClose, onSubmit }) {
   const [postBookSearch, setPostBookSearch] = useState('');
@@ -54,7 +55,7 @@ export default function WritePostModal({ postForm, setPostForm, isSubmitting, on
             <p style={{ fontSize: '9px', color: '#6C5CE7', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: '4px' }}>지식 나누기 광장</p>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 900, letterSpacing: '-0.02em' }}>글쓰기</h2>
           </div>
-          <button onClick={handleClose} style={{ background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.12)', width: '2rem', height: '2rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}><X size={16} /></button>
+          <button onClick={handleClose} style={MODAL_CLOSE_BUTTON_STYLE}><X size={16} /></button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>

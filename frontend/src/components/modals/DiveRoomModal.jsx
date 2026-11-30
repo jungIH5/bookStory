@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Waves, Users, Clock, Calendar, Lock, Loader2, Send, RefreshCw, Trash2, MessageSquare, MessageSquareDashed, Pencil, Check, Camera, Minimize2, Maximize2, BookOpen, Pause, Play, Search, UserX, Sparkles, Bell } from 'lucide-react';
 import { API_URL } from '../../api';
 import { AI_CHARACTER_NAME, OWL_READING_IMAGE } from '../../character';
+import { MODAL_CLOSE_BUTTON_STYLE } from '../../constants';
 
 const AI_CHAT_OPENING_LINE = '책은 다 읽으셨나요? 오늘 토론에서 다뤄볼 만한 주제가 필요하시거나, 생각을 좀 정리해보고 싶은 게 있으면 편하게 이야기해주세요.';
 
@@ -733,7 +734,7 @@ export default function DiveRoomModal({ room: initialRoom, user, onClose, onJoin
                   {room.book_title && <p style={{ fontSize: '12px', color: '#6C5CE7', fontWeight: 700 }}>📚 {room.book_title}</p>}
                   <p style={{ fontSize: '11px', color: '#8F87B8', fontWeight: 700, marginTop: '0.2rem' }}>방장: {room.host_name}</p>
                 </div>
-                <button onClick={onClose} style={{ width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8', flexShrink: 0 }}>
+                <button onClick={onClose} style={{ ...MODAL_CLOSE_BUTTON_STYLE, border: '1px solid rgba(108, 92, 231,0.15)', flexShrink: 0 }}>
                   <X size={14} />
                 </button>
               </div>
@@ -893,10 +894,10 @@ export default function DiveRoomModal({ room: initialRoom, user, onClose, onJoin
                   <p style={{ fontSize: '11px', color: '#8F87B8', fontWeight: 700, marginTop: '0.2rem' }}>방장: {room.host_name}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.375rem', flexShrink: 0 }}>
-                  <button onClick={() => setMinimized(true)} title="최소화" style={{ width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}>
+                  <button onClick={() => setMinimized(true)} title="최소화" style={{ ...MODAL_CLOSE_BUTTON_STYLE, border: '1px solid rgba(108, 92, 231,0.15)' }}>
                     <Minimize2 size={13} />
                   </button>
-                  <button onClick={handleCloseOrMinimize} style={{ width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}>
+                  <button onClick={handleCloseOrMinimize} style={{ ...MODAL_CLOSE_BUTTON_STYLE, border: '1px solid rgba(108, 92, 231,0.15)' }}>
                     <X size={14} />
                   </button>
                 </div>
@@ -1135,10 +1136,10 @@ export default function DiveRoomModal({ room: initialRoom, user, onClose, onJoin
 
               {/* 최소화 + 닫기 버튼 */}
               <div style={{ display: 'flex', gap: '0.375rem', flexShrink: 0 }}>
-                <button onClick={() => setMinimized(true)} title="최소화" style={{ width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}>
+                <button onClick={() => setMinimized(true)} title="최소화" style={{ ...MODAL_CLOSE_BUTTON_STYLE, border: '1px solid rgba(108, 92, 231,0.15)' }}>
                   <Minimize2 size={13} />
                 </button>
-                <button onClick={handleCloseOrMinimize} style={{ width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}>
+                <button onClick={handleCloseOrMinimize} style={{ ...MODAL_CLOSE_BUTTON_STYLE, border: '1px solid rgba(108, 92, 231,0.15)' }}>
                   <X size={14} />
                 </button>
               </div>

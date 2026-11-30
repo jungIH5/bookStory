@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, BookOpen, Heart, Loader2, Send, CornerDownRight, Trash2, Search } from 'lucide-react';
 import { renderMarkdown, stripHtml } from '../../utils';
 import { API_URL } from '../../api';
+import { MODAL_CLOSE_BUTTON_STYLE } from '../../constants';
 
 const chipBtnStyle = (color) => ({
   padding: '0.3rem 0.75rem', background: `${color}15`, border: `1px solid ${color}40`,
@@ -119,7 +120,7 @@ export default function PostModal({
               <span style={{ fontSize: '11px' }}>{new Date(post.created_at).toLocaleDateString('ko-KR')}</span>
             </div>
           </div>
-          <button onClick={onClose} style={{ background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.12)', width: '2rem', height: '2rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8', flexShrink: 0 }}><X size={16} /></button>
+          <button onClick={onClose} style={{ ...MODAL_CLOSE_BUTTON_STYLE, flexShrink: 0 }}><X size={16} /></button>
         </div>
 
         <div style={{ background: 'rgba(108, 92, 231,0.03)', border: '1px solid rgba(108, 92, 231,0.1)', borderRadius: '0.875rem', padding: '1rem 1.125rem' }}>

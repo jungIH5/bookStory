@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { X, Sparkles, MessageCircle, Loader2, Send } from 'lucide-react';
 import { stripHtml } from '../../utils';
+import { MODAL_CLOSE_BUTTON_STYLE } from '../../constants';
 
 export default function ConversationModal({
   selectedBook, sessionQA, conversationInput, setConversationInput,
@@ -25,7 +26,7 @@ export default function ConversationModal({
             </div>
             <h2 style={{ fontSize: '1rem', fontWeight: 900, letterSpacing: '-0.02em' }}>{stripHtml(selectedBook.title)}</h2>
           </div>
-          <button onClick={onClose} style={{ background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.12)', width: '2rem', height: '2rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }} className="hover:bg-white\/10 hover:text-white"><X size={16} /></button>
+          <button onClick={onClose} style={MODAL_CLOSE_BUTTON_STYLE} className="hover:bg-white\/10 hover:text-white"><X size={16} /></button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxHeight: '55vh', overflowY: 'auto', paddingRight: '0.25rem' }}>

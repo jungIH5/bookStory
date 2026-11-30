@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Waves, Search, Loader2, Calendar, Clock, Users, Lock, MessageSquare, MessageSquareDashed, Camera } from 'lucide-react';
 import { API_URL } from '../../api';
+import { MODAL_CLOSE_BUTTON_STYLE } from '../../constants';
 
 const TIME_OPTIONS = [30, 60, 90];
 const ALBUM_LIMIT = 5;
@@ -165,7 +166,7 @@ export default function CreateDiveRoomModal({ user, onClose, onCreate }) {
             <span className="cute-float" style={{ fontSize: '1.375rem', display: 'inline-block' }}>🌊</span>
             <h2 style={{ fontSize: '1.125rem', fontWeight: 900, color: '#241B45' }}>독서 모임 개설</h2>
           </div>
-          <button onClick={onClose} style={{ width: '2rem', height: '2rem', borderRadius: '9999px', background: 'rgba(108, 92, 231,0.08)', border: '1px solid rgba(108, 92, 231,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#8F87B8' }}>
+          <button onClick={onClose} style={{ ...MODAL_CLOSE_BUTTON_STYLE, border: '1px solid rgba(108, 92, 231,0.15)' }}>
             <X size={14} />
           </button>
         </div>
