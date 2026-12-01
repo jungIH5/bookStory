@@ -14,7 +14,7 @@ GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
 
 @router.post("/kakao/callback")
-async def kakao_callback(code: str = Query(...), conn=Depends(get_db)):
+async def kakao_callback(code: str = Query(...), redirect_uri: str = Query(None), conn=Depends(get_db)):
     if not KAKAO_CLIENT_ID:
         raise HTTPException(400, "카카오 OAuth가 설정되지 않았습니다.")
 
@@ -24,7 +24,7 @@ async def kakao_callback(code: str = Query(...), conn=Depends(get_db)):
             data={
                 "grant_type": "authorization_code",
                 "client_id": KAKAO_CLIENT_ID,
-                "redirect_uri": os.getenv("FRONTEND_URL", "http://localhost:8080"),
+                "redirect_uri": redirect_uri or os.getenv("FRONTEND_URL", "http://localhost:8080"),
                 "code": code,
             },
         )
