@@ -42,6 +42,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
         <Stack.Screen name="recommendations" options={{ headerShown: false }} />
+        <Stack.Screen name="friends" options={{ headerShown: false }} />
+        <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="dive-room/create" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="dive-room/[id]" options={{ headerShown: false }} />
       </Stack>

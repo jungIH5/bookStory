@@ -62,17 +62,22 @@ export const usersApi = {
     return result.user;
   },
 
-  setInitialPassword: async (name: string, password: string): Promise<User> => {
-    const result = await request<{ user: User; token: string }>('/api/users/set-initial-password', {
-      method: 'POST',
-      body: JSON.stringify({ name, password }),
-    });
+  oauthCallback: async (provider: 'kakao' | 'naver' | 'google', code: string, redirectUri: string): Promise<User> => {
+    const result = await request<{ user: User; token: string }>(
+      `/api/auth/${provider}/callback?code=${encodeURIComponent(code)}&redirect_uri=${encodeURIComponent(redirectUri)}`,
+      { method: 'POST' }
+    );
     await useUserStore.getState().setToken(result.token);
     return result.user;
   },
 
   update: (userId: number, updates: Partial<UserForm>) =>
     request<User>(`/api/users/${userId}`, { method: 'PATCH', body: JSON.stringify(updates) }),
+
+  getProfile: (userId: number) => request<User>(`/api/users/${userId}`),
+
+  getStats: (userId: number) =>
+    request<{ books_count: number; total_seconds: number }>(`/api/users/${userId}/stats`),
 
   uploadVoiceSample: async (userId: number, uri: string) => {
     const token = useUserStore.getState().token;
@@ -142,6 +147,20 @@ export const tendencyApi = {
   get: (userId: number) => request<Tendency>(`/api/tendency/${userId}`),
   getRecommendations: (userId: number) =>
     request<{ recommendations: BookRecommendation[] }>(`/api/recommendations/${userId}`),
+};
+
+// Friends
+export const friendsApi = {
+  list: () => request<Friend[]>('/api/friends'),
+  getRequests: () => request<FriendRequest[]>('/api/friends/requests'),
+  getStatus: (targetId: number) =>
+    request<FriendshipStatus>(`/api/friends/status/${targetId}`),
+  sendRequest: (addresseeId: number) =>
+    request(`/api/friends/request`, { method: 'POST', body: JSON.stringify({ addressee_id: addresseeId }) }),
+  accept: (friendshipId: number) =>
+    request(`/api/friends/${friendshipId}/accept`, { method: 'POST' }),
+  remove: (friendshipId: number) =>
+    request(`/api/friends/${friendshipId}`, { method: 'DELETE' }),
 };
 
 // Album (다이브룸/방 이미지 선택용 사진첩)
@@ -375,6 +394,29 @@ export interface DiveMessage {
   user_name?: string;
   user_image?: string;
   to_user_name?: string;
+}
+
+export interface Friend {
+  id: number;
+  status: 'pending' | 'accepted';
+  created_at: string;
+  friend_id: number;
+  friend_name: string;
+  friend_image?: string;
+}
+
+export interface FriendRequest {
+  id: number;
+  requester_id: number;
+  created_at: string;
+  requester_name: string;
+  requester_image?: string;
+}
+
+export interface FriendshipStatus {
+  status: 'none' | 'pending' | 'accepted';
+  id?: number;
+  is_requester?: boolean;
 }
 
 export interface PendingConfirmation {

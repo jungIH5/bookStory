@@ -4,6 +4,7 @@ import {
   Modal, ScrollView, Pressable, Alert, TextInput,
   ActivityIndicator, RefreshControl, Platform, Keyboard, TouchableWithoutFeedback,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { MotiView } from 'moti';
 import { MessageSquare, Heart, MessageCircle, Plus, X, WifiOff, RefreshCw } from 'lucide-react-native';
 import NetInfo from '@react-native-community/netinfo';
@@ -128,6 +129,7 @@ export default function CommunityScreen() {
 }
 
 function PostCard({ post, onLike }: { post: Post; onLike: () => void }) {
+  const router = useRouter();
   return (
     <View style={styles.card}>
       <View style={styles.cardAccent} />
@@ -162,7 +164,11 @@ function PostCard({ post, onLike }: { post: Post; onLike: () => void }) {
             </Pressable>
           </View>
 
-          <View style={styles.authorRow}>
+          <Pressable
+            style={styles.authorRow}
+            onPress={() => post.author_id && router.push(`/user/${post.author_id}` as any)}
+            disabled={!post.author_id}
+          >
             <View style={styles.authorAvatar}>
               <Text style={styles.authorInitial}>{(post.author_name || '?')[0]}</Text>
             </View>
@@ -171,7 +177,7 @@ function PostCard({ post, onLike }: { post: Post; onLike: () => void }) {
             <Text style={styles.postDate}>
               {new Date(post.created_at).toLocaleDateString('ko-KR')}
             </Text>
-          </View>
+          </Pressable>
         </View>
       </View>
     </View>

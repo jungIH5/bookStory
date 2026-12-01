@@ -5,10 +5,11 @@ import {
   Keyboard, TouchableWithoutFeedback,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { User, ChevronRight, LogOut, Sparkles, BookOpen, TrendingUp } from 'lucide-react-native';
+import { User, ChevronRight, LogOut, Sparkles, BookOpen, TrendingUp, Users } from 'lucide-react-native';
 import { Colors, Spacing, FontSize, BorderRadius, Shadow } from '@/constants/theme';
 import { usersApi, tendencyApi, Tendency } from '@/services/api';
 import { useUserStore } from '@/store/useUserStore';
+import { startOAuthLogin, OAuthProvider } from '@/services/oauth';
 
 const GENDERS = ['남성', '여성', '기타'];
 
@@ -22,8 +23,23 @@ export default function ProfileScreen() {
   const [tendency, setTendency] = useState<Tendency | null>(null);
   const [isFetchingTendency, setIsFetchingTendency] = useState(false);
   const [showTendency, setShowTendency] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
 
   useEffect(() => { loadUser(); }, []);
+
+  const handleOAuthLogin = async (provider: OAuthProvider) => {
+    setOauthLoading(provider);
+    try {
+      const loggedInUser = await startOAuthLogin(provider);
+      setUser(loggedInUser);
+    } catch (e: any) {
+      if (e?.message !== '로그인이 취소되었습니다.') {
+        Alert.alert('오류', e?.message || '로그인에 실패했습니다.');
+      }
+    } finally {
+      setOauthLoading(null);
+    }
+  };
 
   const handleLogin = async () => {
     if (!form.name.trim() || !form.password) {
@@ -93,8 +109,8 @@ export default function ProfileScreen() {
 
   if (!user) {
     return mode === 'login'
-      ? <LoginForm form={form} setForm={setForm} isSaving={isSaving} onSubmit={handleLogin} onSwitchMode={() => setMode('register')} />
-      : <RegisterForm form={form} setForm={setForm} isSaving={isSaving} onSubmit={handleRegister} onSwitchMode={() => setMode('login')} />;
+      ? <LoginForm form={form} setForm={setForm} isSaving={isSaving} onSubmit={handleLogin} onSwitchMode={() => setMode('register')} onOAuthLogin={handleOAuthLogin} oauthLoading={oauthLoading} />
+      : <RegisterForm form={form} setForm={setForm} isSaving={isSaving} onSubmit={handleRegister} onSwitchMode={() => setMode('login')} onOAuthLogin={handleOAuthLogin} oauthLoading={oauthLoading} />;
   }
 
   return (
@@ -136,6 +152,16 @@ export default function ProfileScreen() {
           <TendencyResult tendency={tendency} />
         ) : null}
       </View>
+
+      {/* 친구 */}
+      <TouchableOpacity
+        style={styles.menuItem}
+        onPress={() => router.push('/friends' as any)}
+      >
+        <Users size={20} color={Colors.primary} />
+        <Text style={styles.menuText}>친구</Text>
+        <ChevronRight size={16} color={Colors.textMuted} />
+      </TouchableOpacity>
 
       {/* 책 추천 */}
       <TouchableOpacity
@@ -201,12 +227,41 @@ function TendencyResult({ tendency }: { tendency: Tendency }) {
   );
 }
 
-function LoginForm({ form, setForm, isSaving, onSubmit, onSwitchMode }: {
+function SocialLoginRow({ onOAuthLogin, oauthLoading }: {
+  onOAuthLogin: (provider: OAuthProvider) => void;
+  oauthLoading: OAuthProvider | null;
+}) {
+  const providers: { id: OAuthProvider; label: string; bg: string; color: string }[] = [
+    { id: 'kakao', label: '카카오로 계속하기', bg: '#FEE500', color: '#3C1E1E' },
+    { id: 'naver', label: '네이버로 계속하기', bg: '#03C75A', color: 'white' },
+    { id: 'google', label: '구글로 계속하기', bg: '#FFFFFF', color: '#1F1F1F' },
+  ];
+  return (
+    <View style={styles.socialRow}>
+      {providers.map((p) => (
+        <TouchableOpacity
+          key={p.id}
+          style={[styles.socialBtn, { backgroundColor: p.bg, borderColor: p.id === 'google' ? Colors.border : p.bg }]}
+          onPress={() => onOAuthLogin(p.id)}
+          disabled={oauthLoading !== null}
+        >
+          {oauthLoading === p.id
+            ? <ActivityIndicator color={p.color} />
+            : <Text style={[styles.socialBtnText, { color: p.color }]}>{p.label}</Text>}
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+function LoginForm({ form, setForm, isSaving, onSubmit, onSwitchMode, onOAuthLogin, oauthLoading }: {
   form: { name: string; password: string; gender: string; age: string; location: string };
   setForm: (f: any) => void;
   isSaving: boolean;
   onSubmit: () => void;
   onSwitchMode: () => void;
+  onOAuthLogin: (provider: OAuthProvider) => void;
+  oauthLoading: OAuthProvider | null;
 }) {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -258,17 +313,26 @@ function LoginForm({ form, setForm, isSaving, onSubmit, onSwitchMode }: {
       <TouchableOpacity onPress={onSwitchMode} style={styles.switchModeBtn}>
         <Text style={styles.switchModeText}>계정이 없으신가요? 회원가입</Text>
       </TouchableOpacity>
+
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>또는</Text>
+        <View style={styles.dividerLine} />
+      </View>
+      <SocialLoginRow onOAuthLogin={onOAuthLogin} oauthLoading={oauthLoading} />
     </ScrollView>
     </TouchableWithoutFeedback>
   );
 }
 
-function RegisterForm({ form, setForm, isSaving, onSubmit, onSwitchMode }: {
+function RegisterForm({ form, setForm, isSaving, onSubmit, onSwitchMode, onOAuthLogin, oauthLoading }: {
   form: { name: string; password: string; gender: string; age: string; location: string };
   setForm: (f: any) => void;
   isSaving: boolean;
   onSubmit: () => void;
   onSwitchMode: () => void;
+  onOAuthLogin: (provider: OAuthProvider) => void;
+  oauthLoading: OAuthProvider | null;
 }) {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -360,6 +424,13 @@ function RegisterForm({ form, setForm, isSaving, onSubmit, onSwitchMode }: {
       <TouchableOpacity onPress={onSwitchMode} style={styles.switchModeBtn}>
         <Text style={styles.switchModeText}>이미 계정이 있으신가요? 로그인</Text>
       </TouchableOpacity>
+
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>또는</Text>
+        <View style={styles.dividerLine} />
+      </View>
+      <SocialLoginRow onOAuthLogin={onOAuthLogin} oauthLoading={oauthLoading} />
     </ScrollView>
     </TouchableWithoutFeedback>
   );
@@ -466,4 +537,14 @@ const styles = StyleSheet.create({
 
   switchModeBtn: { alignItems: 'center', padding: Spacing.sm },
   switchModeText: { fontSize: FontSize.sm, fontWeight: '700', color: Colors.primary },
+
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.sm },
+  dividerLine: { flex: 1, height: 1, backgroundColor: Colors.border },
+  dividerText: { fontSize: FontSize.xs, color: Colors.textMuted, fontWeight: '700' },
+  socialRow: { gap: Spacing.sm },
+  socialBtn: {
+    borderWidth: 1, borderRadius: BorderRadius.lg,
+    padding: Spacing.md, alignItems: 'center', justifyContent: 'center',
+  },
+  socialBtnText: { fontWeight: '800', fontSize: FontSize.sm },
 });
