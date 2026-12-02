@@ -236,6 +236,17 @@ export default function DiveRoomScreen() {
     }
   }, [room, isParticipant, tick]);
 
+  // 독서 종료 10분 전 — 참가자에게 AI 대화창 자동으로 열기 (세션당 1회)
+  useEffect(() => {
+    if (!room || !isParticipant || aiChatAutoOpenedForRef.current === room.id) return;
+    const { phase: p, remaining: r } = computePhaseInfo(room);
+    if (p === 'reading' && r > 0 && r <= 10 * 60000) {
+      aiChatAutoOpenedForRef.current = room.id;
+      setAiChatOpen(true);
+      setAiMessages([{ role: 'assistant', content: '책은 다 읽으셨나요? 오늘 토론에서 다뤄볼 만한 주제가 필요하시거나, 생각을 좀 정리해보고 싶은 게 있으면 편하게 이야기해주세요.' }]);
+    }
+  }, [room, isParticipant, tick]);
+
   if (!room) {
     return (
       <View style={styles.center}>

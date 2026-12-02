@@ -19,7 +19,8 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "독서모임 녹음 분석을 위해 마이크 권한이 필요합니다.",
         "NSLocationWhenInUseUsageDescription": "가까운 독서모임을 찾기 위해 위치 정보가 필요합니다.",
-        "NSPhotoLibraryUsageDescription": "모임 이미지를 선택하기 위해 사진 라이브러리 접근이 필요합니다."
+        "NSPhotoLibraryUsageDescription": "모임 이미지를 선택하기 위해 사진 라이브러리 접근이 필요합니다.",
+        "NSCameraUsageDescription": "책 바코드를 스캔하기 위해 카메라 권한이 필요합니다."
       }
     },
     "android": {
@@ -63,7 +64,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "책 바코드를 스캔하기 위해 카메라 권한이 필요합니다."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -32,6 +32,9 @@ export const booksApi = {
   analyze: (title: string, author: string) =>
     request<BookAnalysis>(`/api/books/analyze?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author)}`),
 
+  getByIsbn: (isbn: string) =>
+    request<Book>(`/api/books/by-isbn?isbn=${encodeURIComponent(isbn)}`),
+
   getReadBooks: () =>
     request<ReadBook[]>('/api/books/read'),
 

@@ -5,12 +5,13 @@ import {
   Platform, Pressable, Alert,
 } from 'react-native';
 import { MotiView } from 'moti';
-import { Search, X, BookOpen, Sparkles, Send, Plus, WifiOff } from 'lucide-react-native';
+import { Search, X, BookOpen, Sparkles, Send, Plus, WifiOff, ScanLine } from 'lucide-react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { Colors, Spacing, FontSize, BorderRadius, Shadow } from '@/constants/theme';
 import { booksApi, sessionsApi, Book, BookAnalysis, SessionQA } from '@/services/api';
 import { useBooksStore } from '@/store/useBooksStore';
 import { useUserStore } from '@/store/useUserStore';
+import BarcodeScanModal from '@/components/BarcodeScanModal';
 
 const stripHtml = (str?: string) => str?.replace(/<\/?[^>]+(>|$)/g, '') ?? '';
 
@@ -27,6 +28,8 @@ export default function SearchScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const [showScan, setShowScan] = useState(false);
+  const [isLookingUpIsbn, setIsLookingUpIsbn] = useState(false);
 
   // Q&A session
   const [sessionId, setSessionId] = useState<number | null>(null);
@@ -77,6 +80,19 @@ export default function SearchScreen() {
       Alert.alert('오류', '분석 중 오류가 발생했습니다.');
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleBarcodeDetected = async (isbn: string) => {
+    setShowScan(false);
+    setIsLookingUpIsbn(true);
+    try {
+      const book = await booksApi.getByIsbn(isbn);
+      await handleBookPress(book);
+    } catch {
+      Alert.alert('오류', '바코드로 책 정보를 찾지 못했습니다.');
+    } finally {
+      setIsLookingUpIsbn(false);
     }
   };
 
@@ -164,6 +180,11 @@ export default function SearchScreen() {
           </Pressable>
         )}
         {isSearching && <ActivityIndicator size="small" color={Colors.primary} style={{ marginLeft: 8 }} />}
+        <Pressable onPress={() => setShowScan(true)} style={styles.scanBtn}>
+          {isLookingUpIsbn
+            ? <ActivityIndicator size="small" color={Colors.primary} />
+            : <ScanLine size={18} color={Colors.primary} />}
+        </Pressable>
       </View>
 
       {/* 결과 */}
@@ -209,6 +230,12 @@ export default function SearchScreen() {
           onSubmitAnswer={handleSubmitAnswer}
         />
       </Modal>
+
+      <BarcodeScanModal
+        visible={showScan}
+        onClose={() => setShowScan(false)}
+        onDetected={handleBarcodeDetected}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -422,6 +449,7 @@ const styles = StyleSheet.create({
   },
   searchIcon: { marginRight: 8 },
   searchInput: { flex: 1, fontSize: FontSize.md, color: Colors.text, fontWeight: '600' },
+  scanBtn: { marginLeft: 8, padding: 4 },
 
   listContent: { padding: Spacing.md, gap: Spacing.sm },
 
