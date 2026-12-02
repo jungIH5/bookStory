@@ -92,6 +92,7 @@ export default function DiveRoomScreen() {
   const [isAiSending, setIsAiSending] = useState(false);
   const [reminderBanner, setReminderBanner] = useState<string | null>(null);
   const soloPromptShown = useRef(false);
+  const aiChatAutoOpenedForRef = useRef<number | null>(null);
   const remindersScheduledForRef = useRef<number | null>(null);
   const tenMinBannerFiredForRef = useRef<number | null>(null);
   const oneMinBannerFiredForRef = useRef<number | null>(null);
