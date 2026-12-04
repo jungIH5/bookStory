@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useUserStore } from '@/store/useUserStore';
 import { useDiveStore } from '@/store/useDiveStore';
 import FloatingTimerWidget from '@/components/FloatingTimerWidget';
