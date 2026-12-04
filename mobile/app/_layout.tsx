@@ -38,7 +38,7 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
@@ -51,6 +51,6 @@ export default function RootLayout() {
       <FloatingTimerWidget />
       <TimerCompleteModal />
       <PendingTimeConfirmModal />
-    </>
+    </GestureHandlerRootView>
   );
 }

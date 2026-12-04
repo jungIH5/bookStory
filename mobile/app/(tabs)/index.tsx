@@ -4,13 +4,14 @@ import {
   Dimensions, Pressable, RefreshControl,
 } from 'react-native';
 import { MotiView } from 'moti';
-import { BookOpen, List, Layers, WifiOff, RefreshCw } from 'lucide-react-native';
+import { BookOpen, List, Layers, WifiOff, RefreshCw, Sprout } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { Colors, Spacing, FontSize, BorderRadius, Shadow } from '@/constants/theme';
 import { booksApi, ReadBook } from '@/services/api';
 import { useBooksStore } from '@/store/useBooksStore';
 import { useUserStore } from '@/store/useUserStore';
+import BookTree from '@/components/BookTree';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const BOOK_CONTAINER_WIDTH = Math.min(SCREEN_WIDTH - Spacing.md * 2, 420);
@@ -140,59 +141,22 @@ export default function HomeScreen() {
 }
 
 function BookTower({ books }: { books: ReadBook[] }) {
+  const completedBooks = books.filter((b) => b.status !== 'reading');
   return (
     <View style={styles.towerContainer}>
-      <ScrollView
-        style={styles.towerScroll}
-        contentContainerStyle={styles.towerContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {books.length === 0 ? (
-          <View style={styles.emptyTower}>
-            <BookOpen size={32} color={Colors.textMuted} />
-            <Text style={styles.emptyTowerTitle}>당신만의 지식 타워를 세우세요</Text>
-            <Text style={styles.emptyTowerSub}>검색으로 책을 찾아 서재에 추가해보세요</Text>
+      {completedBooks.length === 0 ? (
+        <View style={styles.emptyTower}>
+          <View style={styles.emptyTowerIcon}>
+            <Sprout size={28} color="#A78BFA" />
           </View>
-        ) : (
-          [...books].reverse().map((book, idx) => (
-            <BookSpine key={book.id ?? idx} book={book} idx={idx} total={books.length} />
-          ))
-        )}
-      </ScrollView>
+          <Text style={styles.emptyTowerTitle}>당신만의 독서 나무를 심어보세요</Text>
+          <Text style={styles.emptyTowerSub}>책을 완독하면 나무에 잎이 돋아나요</Text>
+        </View>
+      ) : (
+        <BookTree books={completedBooks} />
+      )}
       <View style={styles.towerShelf} />
     </View>
-  );
-}
-
-function BookSpine({ book, idx }: { book: ReadBook; idx: number; total: number }) {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const color = Colors.bookColors[idx % Colors.bookColors.length];
-  const pages = book.pages ?? 250;
-  const height = Math.max(36, Math.min(64, pages / 6));
-  const widthPct = Math.min(96, 82 + (idx % 4) * 4);
-
-  return (
-    <MotiView
-      from={{ opacity: 0, scaleX: 0.7 }}
-      animate={{ opacity: 1, scaleX: 1 }}
-      transition={{ type: 'spring', delay: idx * 60, damping: 18 }}
-      style={[styles.spineWrapper, { width: `${widthPct}%` }]}
-    >
-      {showTooltip && (
-        <View style={styles.tooltip}>
-          <View style={[styles.tooltipDot, { backgroundColor: color }]} />
-          <Text style={styles.tooltipText}>{book.author}</Text>
-        </View>
-      )}
-      <Pressable
-        onPress={() => setShowTooltip((v) => !v)}
-        style={[styles.spine, { backgroundColor: color, height }]}
-      >
-        <Text style={styles.spineTitle} numberOfLines={1}>
-          {stripHtml(book.title).toUpperCase()}
-        </Text>
-      </Pressable>
-    </MotiView>
   );
 }
 
@@ -308,14 +272,6 @@ const styles = StyleSheet.create({
     ...Shadow.lg,
     marginBottom: Spacing.xl,
   },
-  towerScroll: { flex: 1 },
-  towerContent: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    paddingTop: 60,
-    paddingBottom: 4,
-  },
   towerShelf: {
     width: '100%',
     height: 22,
@@ -324,40 +280,14 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(139,107,66,0.15)',
   },
 
-  spineWrapper: { alignItems: 'center', marginBottom: 2 },
-  spine: {
-    width: '100%',
-    borderRadius: 3,
-    borderLeftWidth: 5,
-    borderLeftColor: 'rgba(0,0,0,0.3)',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.18)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
+  emptyTower: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 80, gap: 10 },
+  emptyTowerIcon: {
+    width: 68, height: 68, borderRadius: 28,
+    backgroundColor: 'rgba(140,107,66,0.1)', borderWidth: 2, borderColor: 'rgba(140,107,66,0.2)',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 6,
   },
-  spineTitle: { fontSize: 11, fontWeight: '900', color: 'white', fontStyle: 'italic', letterSpacing: -0.2 },
-
-  tooltip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#0f172a',
-    borderWidth: 1,
-    borderColor: 'rgba(139,107,66,0.25)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    marginBottom: 4,
-  },
-  tooltipDot: { width: 8, height: 8, borderRadius: 4 },
-  tooltipText: { fontSize: 11, fontWeight: '900', color: 'white' },
-
-  emptyTower: { alignItems: 'center', justifyContent: 'center', paddingVertical: 80, gap: 12 },
-  emptyTowerTitle: { fontSize: FontSize.md, fontWeight: '900', color: Colors.textSecondary },
-  emptyTowerSub: { fontSize: FontSize.sm, color: Colors.textMuted },
+  emptyTowerTitle: { fontSize: FontSize.md, fontWeight: '900', color: Colors.textSecondary, textAlign: 'center' },
+  emptyTowerSub: { fontSize: FontSize.sm, color: Colors.textMuted, textAlign: 'center' },
 
   emptyList: { alignItems: 'center', padding: Spacing.xxl, gap: Spacing.sm },
   emptyListText: { color: Colors.textSecondary, fontWeight: '700' },
