@@ -12,6 +12,7 @@ import { Colors, Spacing, FontSize, BorderRadius, Shadow } from '@/constants/the
 import { clubsApi, Club } from '@/services/api';
 import { useClubsStore } from '@/store/useClubsStore';
 import { useUserStore } from '@/store/useUserStore';
+import { getDistance } from '@/utils/distance';
 
 const CATEGORIES = ['독서/기록', '인문학', '소설', '자기계발', '과학', '역사', '철학', '기타'];
 
@@ -30,7 +31,14 @@ export default function ClubsScreen() {
     setFetchError(false);
     try {
       const data = await clubsApi.getAll();
-      setClubs(data);
+      if (user?.lat && user?.lng) {
+        const sorted = data
+          .map((club) => ({ ...club, distance: getDistance(user.lat, user.lng, club.lat, club.lng) }))
+          .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
+        setClubs(sorted);
+      } else {
+        setClubs(data);
+      }
       if (user?.id) {
         const joined = await clubsApi.getJoined();
         setJoinedClubs(joined.map((c) => c.id));
