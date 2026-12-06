@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck, ScanLine, Bell, BellOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_URL } from './api';
-import { stripHtml, getDistance, getValidUserId, authHeaders } from './utils';
+import { stripHtml, getClubDistance, getValidUserId, authHeaders } from './utils';
 import { OWL_WAVING_IMAGE } from './character';
 import { isPushSupported, getExistingPushSubscription, subscribeToPush, unsubscribeFromPush } from './pushNotifications';
 
@@ -312,9 +312,9 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/api/clubs`);
       const data = await response.json();
-      if (user && user.lat && user.lng) {
+      if (user && (user.location || (user.lat && user.lng))) {
         const sorted = data
-          .map(club => ({ ...club, distance: getDistance(user.lat, user.lng, club.lat, club.lng) }))
+          .map(club => ({ ...club, distance: getClubDistance(user, club) }))
           .sort((a, b) => a.distance - b.distance);
         setClubs(sorted);
       } else {
