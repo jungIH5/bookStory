@@ -80,6 +80,17 @@ async def _init_db():
             await conn.execute(
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE"
             )
+            # users.name에 DB 유니크 제약이 없어서, 동시 가입 레이스나 OAuth 자동생성(닉네임 기반)
+            # 경로로 같은 이름의 계정이 중복 생성될 수 있었다(name으로 로그인을 조회하므로 위험).
+            # 기존 데이터에 이미 중복이 있으면 인덱스 생성이 실패할 수 있어 savepoint로 격리한다 —
+            # 실패해도 나머지 마이그레이션은 계속 진행되고, 다음 재시작 때 중복이 정리되면 자동 적용된다.
+            try:
+                async with conn.transaction():
+                    await conn.execute(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS users_name_unique_idx ON users (name) WHERE name IS NOT NULL"
+                    )
+            except Exception as e:
+                print(f"[WARN] users.name 유니크 인덱스 생성 실패(기존 중복 데이터 존재 가능) — 정리 후 재시작 필요: {e}")
 
             await conn.execute("""
                 CREATE TABLE IF NOT EXISTS read_books (

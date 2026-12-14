@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from typing import Optional
 from db import get_db
-from auth import get_current_user_id
+from auth import get_current_user_id, optional_user_id
 
 router = APIRouter(prefix="/api/reading")
 
@@ -34,17 +34,29 @@ async def save_reading_log(
 
 
 @router.get("/stats/{user_id}")
-async def get_user_stats(user_id: int, conn=Depends(get_db)):
+async def get_user_stats(
+    user_id: int,
+    conn=Depends(get_db),
+    caller_id: Optional[int] = Depends(optional_user_id),
+):
     row = await conn.fetchrow("""
         SELECT
+            u.stats_public,
             COUNT(DISTINCT rb.id)::int AS books_count,
             COALESCE(SUM(rl.duration_seconds), 0)::int AS total_seconds
         FROM users u
         LEFT JOIN read_books rb ON rb.user_id = u.id AND rb.status = 'finished'
         LEFT JOIN reading_logs rl ON rl.user_id = u.id
         WHERE u.id = $1
+        GROUP BY u.stats_public
     """, user_id)
-    return dict(row) if row else {"books_count": 0, "total_seconds": 0}
+    if not row:
+        return {"books_count": 0, "total_seconds": 0}
+    # 이 엔드포인트도 users.py의 /api/users/{id}/stats와 마찬가지로 stats_public을
+    # 응답에 담기만 하고 실제로 걸러내진 않고 있었다 — 같은 방식으로 수정.
+    if not row["stats_public"] and caller_id != user_id:
+        return {"books_count": None, "total_seconds": None}
+    return {"books_count": row["books_count"], "total_seconds": row["total_seconds"]}
 
 
 @router.get("/book-readers")

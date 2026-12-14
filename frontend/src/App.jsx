@@ -871,7 +871,7 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/api/sessions/${sessionId}/answer`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(user, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ answer }),
       });
       const data = await response.json();

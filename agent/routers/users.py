@@ -1,4 +1,5 @@
 import os
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -39,9 +40,22 @@ class SetInitialPasswordIn(BaseModel):
 
 
 def _public_user(row) -> dict:
+    """본인에게 돌려줄 전체 프로필(로그인/가입/수정 응답 전용) — password_hash만 제거."""
     d = dict(row)
     d.pop("password_hash", None)
     return d
+
+
+def _public_profile(row) -> dict:
+    """타인에게 공개해도 되는 최소 필드만 — 화이트리스트 방식.
+    예전에는 _public_user()를 그대로 써서 lat/lng(정확한 집 위치), email, oauth_id,
+    voice_sample 경로까지 인증 없이 누구나 /api/users/{id}로 긁어갈 수 있었다."""
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "location": row["location"],
+        "profile_image": row["profile_image"],
+    }
 
 
 class UserUpdate(BaseModel):
@@ -62,11 +76,16 @@ async def register_user(request: Request, body: UserIn, conn=Depends(db.get_db))
     existing = await conn.fetchval("SELECT 1 FROM users WHERE name = $1", body.name)
     if existing:
         raise HTTPException(409, "이미 사용 중인 이름입니다.")
-    row = await conn.fetchrow(
-        """INSERT INTO users (name, password_hash, gender, age, location, lat, lng)
-           VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *""",
-        body.name, hash_password(body.password), body.gender, body.age, body.location, body.lat, body.lng,
-    )
+    # 위 체크와 실제 INSERT 사이에 동시에 같은 이름으로 가입하는 레이스가 있을 수 있다 —
+    # DB의 유니크 인덱스(users_name_unique_idx)가 최종 방어선이므로 위반 시 409로 변환한다.
+    try:
+        row = await conn.fetchrow(
+            """INSERT INTO users (name, password_hash, gender, age, location, lat, lng)
+               VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *""",
+            body.name, hash_password(body.password), body.gender, body.age, body.location, body.lat, body.lng,
+        )
+    except asyncpg.UniqueViolationError:
+        raise HTTPException(409, "이미 사용 중인 이름입니다.")
     user = _public_user(row)
     token = create_token(user["id"])
     return {"user": user, "token": token}
@@ -155,7 +174,11 @@ async def admin_login(request: Request, body: AdminLoginIn, conn=Depends(db.get_
 
 
 @router.get("/{user_id}/stats")
-async def get_user_stats(user_id: int, conn=Depends(db.get_db)):
+async def get_user_stats(
+    user_id: int,
+    conn=Depends(db.get_db),
+    caller_id: Optional[int] = Depends(optional_user_id),
+):
     row = await conn.fetchrow("""
         SELECT
             u.id, u.name, u.stats_public,
@@ -169,7 +192,13 @@ async def get_user_stats(user_id: int, conn=Depends(db.get_db)):
     """, user_id)
     if not row:
         raise HTTPException(404, "사용자를 찾을 수 없습니다.")
-    return dict(row)
+    d = dict(row)
+    # 본인이 "독서 통계 공개"를 꺼뒀으면 본인 외에는 숫자를 못 보게 가린다 —
+    # 예전엔 이 플래그를 응답에 담아주기만 하고 실제로 걸러내진 않았다.
+    if not d["stats_public"] and caller_id != user_id:
+        d["books_count"] = None
+        d["total_seconds"] = None
+    return d
 
 
 @router.get("/{user_id}")
@@ -177,7 +206,7 @@ async def get_user(user_id: int, conn=Depends(db.get_db)):
     row = await conn.fetchrow("SELECT * FROM users WHERE id = $1", user_id)
     if not row:
         raise HTTPException(404, "사용자를 찾을 수 없습니다.")
-    return _public_user(row)
+    return _public_profile(row)
 
 
 @router.patch("/{user_id}")

@@ -26,4 +26,8 @@ EXPOSE 5001
 # --reload는 로컬 개발 전용(파일 변경 시 자동 재시작)이라 항상 켜두면 안 된다 — 로컬 docker-compose.yml이
 # UVICORN_EXTRA_ARGS=--reload를 넘겨줄 때만 켜지고, 프로덕션(Render 등)에서는 이 값이 안 넘어오므로
 # --reload 없이 뜬다. $PORT는 Render가 배포 시 주입하는 포트 — 로컬에선 안 넘어오니 5001로 대체한다.
-CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-5001} $UVICORN_EXTRA_ARGS
+# --proxy-headers --forwarded-allow-ips='*': Render 등은 리버스 프록시 뒤에서 앱을 띄우므로, 이게
+# 없으면 모든 요청의 request.client.host가 프록시 자신의 IP로 찍혀서 slowapi의 rate limit(IP 기준)이
+# 모든 사용자를 한 명으로 뭉뚱그려 버린다. 프록시가 보낸 X-Forwarded-For를 신뢰해 실제 클라이언트 IP로
+# 되돌려놓는다 — 컨테이너가 프록시를 거치지 않고는 외부에서 직접 닿을 수 없는 구조라 '*'로 신뢰해도 안전하다.
+CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-5001} --proxy-headers --forwarded-allow-ips='*' $UVICORN_EXTRA_ARGS

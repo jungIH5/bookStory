@@ -73,12 +73,18 @@ async def submit_answer(
     session_id: int,
     body: AnswerSubmit,
     conn=Depends(db.get_db),
+    token_uid: Optional[int] = Depends(optional_user_id),
 ):
     session = await conn.fetchrow(
         _SESSION_SELECT + "WHERE rs.id = $1", session_id
     )
     if not session:
         raise HTTPException(404, "Session not found")
+    # 세션에 주인(user_id)이 있으면 그 사람만 답변을 이어갈 수 있다 — 주인 없는(비로그인)
+    # 세션은 create_session과 동일하게 로그인 없이도 계속 진행 가능. 예전엔 이 체크 자체가
+    # 없어서 세션 id만 알면 아무나 남의 Q&A에 답변을 보내 유료 AI 호출을 돌릴 수 있었다.
+    if session["user_id"] is not None and session["user_id"] != token_uid:
+        raise HTTPException(403, "본인 세션만 답변할 수 있습니다.")
 
     qa_rows = await conn.fetch(
         "SELECT * FROM session_qa WHERE session_id = $1 ORDER BY turn_order", session_id
@@ -127,12 +133,18 @@ async def submit_answer(
 
 
 @router.get("/{session_id}")
-async def get_session(session_id: int, conn=Depends(db.get_db)):
+async def get_session(
+    session_id: int,
+    conn=Depends(db.get_db),
+    token_uid: Optional[int] = Depends(optional_user_id),
+):
     session = await conn.fetchrow(
         _SESSION_SELECT + "WHERE rs.id = $1", session_id
     )
     if not session:
         raise HTTPException(404, "Session not found")
+    if session["user_id"] is not None and session["user_id"] != token_uid:
+        raise HTTPException(403, "본인 세션만 조회할 수 있습니다.")
     qa_list = await conn.fetch(
         "SELECT * FROM session_qa WHERE session_id = $1 ORDER BY turn_order", session_id
     )
