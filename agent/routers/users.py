@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from pydantic import BaseModel, Field
 from typing import Optional
 import db
-from auth import create_token, get_current_user_id, hash_password, verify_password
+from auth import create_token, get_current_user_id, optional_user_id, hash_password, verify_password
 from rate_limiter import limiter
 
 router = APIRouter(prefix="/api/users")
