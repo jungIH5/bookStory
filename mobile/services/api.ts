@@ -159,7 +159,9 @@ export const friendsApi = {
   getStatus: (targetId: number) =>
     request<FriendshipStatus>(`/api/friends/status/${targetId}`),
   sendRequest: (addresseeId: number) =>
-    request(`/api/friends/request`, { method: 'POST', body: JSON.stringify({ addressee_id: addresseeId }) }),
+    request<{ id: number; requester_id: number; addressee_id: number; status: string }>(
+      `/api/friends/request`, { method: 'POST', body: JSON.stringify({ addressee_id: addresseeId }) }
+    ),
   accept: (friendshipId: number) =>
     request(`/api/friends/${friendshipId}/accept`, { method: 'POST' }),
   remove: (friendshipId: number) =>
