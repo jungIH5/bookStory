@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Path } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -14,10 +14,17 @@ const stripHtml = (str?: string) => str?.replace(/<\/?[^>]+(>|$)/g, '') ?? '';
 
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 2.5;
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+// 'worklet' 지시어 필수 — 이 함수는 핀치 제스처의 onUpdate(UI 스레드에서 도는 워클릿) 안에서도
+// 호출되는데, 일반 함수 그대로면 Reanimated 바벨 플러그인이 자동으로 워클릿화해주지 않아
+// UI 스레드에서 "Property 'clamp' doesn't exist" 런타임 에러가 난다.
+const clamp = (v: number, lo: number, hi: number) => {
+  'worklet';
+  return Math.min(hi, Math.max(lo, v));
+};
 
 export default function BookTree({ books }: { books: ReadBook[] }) {
-  const layout = computeBookTreeLayout(books);
+  const layout = useMemo(() => computeBookTreeLayout(books), [books]);
   const [activeLeaf, setActiveLeaf] = useState<number | null>(null);
   const [zoomPct, setZoomPct] = useState(150);
 

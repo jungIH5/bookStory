@@ -447,6 +447,19 @@ async def _init_db():
                     UNIQUE(requester_id, addressee_id)
                 )
             """)
+            # 위 UNIQUE(requester_id, addressee_id)는 방향이 있어서, A→B와 B→A가 동시에 들어오면
+            # (친구 요청 앱 레벨 중복 체크는 check-then-insert라 레이스에 취약) 서로 반대 방향인
+            # 두 행이 같이 남을 수 있었다. LEAST/GREATEST로 방향을 무시한 유니크 인덱스를 추가로
+            # 걸어 두 방향을 같은 쌍으로 취급한다 — 기존에 이미 반대 방향 중복이 있으면 생성이
+            # 실패할 수 있어 savepoint로 격리.
+            try:
+                async with conn.transaction():
+                    await conn.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS friendships_pair_unique_idx
+                        ON friendships (LEAST(requester_id, addressee_id), GREATEST(requester_id, addressee_id))
+                    """)
+            except Exception as e:
+                print(f"[WARN] friendships 양방향 유니크 인덱스 생성 실패(기존 반대방향 중복 존재 가능): {e}")
 
             await conn.execute(
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_whisper BOOLEAN DEFAULT TRUE"

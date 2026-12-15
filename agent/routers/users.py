@@ -1,4 +1,5 @@
 import os
+import secrets
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from pydantic import BaseModel, Field
@@ -151,7 +152,9 @@ class AdminLoginIn(BaseModel):
 @limiter.limit("5/minute")
 async def admin_login(request: Request, body: AdminLoginIn, conn=Depends(db.get_db)):
     """고정된 관리자 계정으로 진입. 일반 로그인/회원가입과는 별개의 우회 경로."""
-    if body.password != ADMIN_ENTRY_PASSWORD:
+    # secrets.compare_digest로 타이밍 공격(문자가 맞을 때마다 비교가 조금씩 느려지는 걸로
+    # 한 글자씩 추측)을 막는다 — 4자리 고정 비밀번호라 레이트리밋만으론 부족하다.
+    if not secrets.compare_digest(body.password, ADMIN_ENTRY_PASSWORD):
         raise HTTPException(401, "비밀번호가 일치하지 않습니다.")
 
     row = await conn.fetchrow(

@@ -66,17 +66,41 @@ export default function UserProfileScreen() {
     return <UserX size={14} color="white" />;
   };
 
+  const removeFriendship = async () => {
+    if (!friendStatus?.id) return;
+    setActionBusy(true);
+    try {
+      await friendsApi.remove(friendStatus.id);
+      setFriendStatus({ status: 'none' });
+    } catch {
+      Alert.alert('오류', '요청 처리에 실패했습니다.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   const handleFriendAction = async () => {
     if (actionBusy) return;
+
+    // 이미 친구인 상태에서 또 누르면 "절교"로 이어지는 파괴적 동작이라 확인을 거친다.
+    if (friendStatus?.status === 'accepted') {
+      Alert.alert('친구 끊기', `${profile?.name ?? '이 사용자'}님과 친구를 끊으시겠습니까?`, [
+        { text: '취소', style: 'cancel' },
+        { text: '확인', style: 'destructive', onPress: removeFriendship },
+      ]);
+      return;
+    }
+
     setActionBusy(true);
     try {
       if (!friendStatus || friendStatus.status === 'none') {
-        await friendsApi.sendRequest(targetId);
-        setFriendStatus({ status: 'pending', is_requester: true });
+        const created = await friendsApi.sendRequest(targetId);
+        setFriendStatus({ status: 'pending', is_requester: true, id: created.id });
       } else if (friendStatus.status === 'pending' && !friendStatus.is_requester && friendStatus.id) {
         await friendsApi.accept(friendStatus.id);
         setFriendStatus({ ...friendStatus, status: 'accepted' });
       } else if (friendStatus.id) {
+        // 내가 보낸 요청을 취소하는 경우 — 파괴적이지 않으니 확인 없이 바로 처리.
         await friendsApi.remove(friendStatus.id);
         setFriendStatus({ status: 'none' });
       }

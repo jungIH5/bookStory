@@ -243,7 +243,8 @@ export default function DiveRoomScreen() {
     if (p === 'reading' && r > 0 && r <= 10 * 60000) {
       aiChatAutoOpenedForRef.current = room.id;
       setAiChatOpen(true);
-      setAiMessages([{ role: 'assistant', content: '책은 다 읽으셨나요? 오늘 토론에서 다뤄볼 만한 주제가 필요하시거나, 생각을 좀 정리해보고 싶은 게 있으면 편하게 이야기해주세요.' }]);
+      // 사용자가 이미 수동으로 열어서 뭔가 대화를 하고 있었다면 자동 오픈이 그걸 덮어쓰지 않게.
+      setAiMessages(prev => prev.length > 0 ? prev : [{ role: 'assistant', content: '책은 다 읽으셨나요? 오늘 토론에서 다뤄볼 만한 주제가 필요하시거나, 생각을 좀 정리해보고 싶은 게 있으면 편하게 이야기해주세요.' }]);
     }
   }, [room, isParticipant, tick]);
 

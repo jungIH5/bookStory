@@ -36,11 +36,17 @@ export async function subscribeToPush(token) {
     applicationServerKey: urlBase64ToUint8Array(publicKey),
   });
 
-  await fetch(`${API_URL}/api/push/subscribe`, {
+  const subscribeRes = await fetch(`${API_URL}/api/push/subscribe`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(sub.toJSON()),
   });
+  if (!subscribeRes.ok) {
+    // 서버에 구독을 못 남겼으면 브라우저만 구독된 채로 남아 "알림 켜짐"으로 보이지만 실제로는
+    // 아무것도 안 온다 — 조용히 실패하지 않도록 브라우저 쪽도 되돌리고 에러를 던진다.
+    await sub.unsubscribe();
+    throw new Error('알림 등록에 실패했습니다. 다시 시도해주세요.');
+  }
 
   return sub;
 }

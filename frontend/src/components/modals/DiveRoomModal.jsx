@@ -322,7 +322,9 @@ export default function DiveRoomModal({ room: initialRoom, user, onClose, onJoin
     if (computedPhase === 'reading' && phaseRemaining > 0 && phaseRemaining <= 10 * 60 * 1000) {
       aiChatAutoOpenedRef.current = true;
       setAiChatOpen(true);
-      setAiChatMessages([{ role: 'assistant', content: AI_CHAT_OPENING_LINE }]);
+      // 사용자가 이미 수동으로 대화창을 열어 뭔가 입력해둔 상태라면, 자동 오픈이 그걸
+      // 덮어쓰지 않도록 메시지가 하나도 없을 때만 오프닝 멘트를 채운다.
+      setAiChatMessages(prev => prev.length > 0 ? prev : [{ role: 'assistant', content: AI_CHAT_OPENING_LINE }]);
     }
   }, [isParticipant, computedPhase, phaseRemaining]);
 

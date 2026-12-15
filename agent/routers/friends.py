@@ -1,3 +1,4 @@
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from db import get_db
@@ -73,10 +74,15 @@ async def send_request(
     """, user_id, body.addressee_id)
     if existing:
         raise HTTPException(409, "이미 친구이거나 요청이 있습니다.")
-    row = await conn.fetchrow(
-        "INSERT INTO friendships (requester_id, addressee_id) VALUES ($1,$2) RETURNING *",
-        user_id, body.addressee_id,
-    )
+    # 위 체크와 삽입 사이에 상대방도 동시에 나한테 요청을 보내는 레이스가 있을 수 있다 —
+    # DB의 양방향 유니크 인덱스(friendships_pair_unique_idx)가 최종 방어선.
+    try:
+        row = await conn.fetchrow(
+            "INSERT INTO friendships (requester_id, addressee_id) VALUES ($1,$2) RETURNING *",
+            user_id, body.addressee_id,
+        )
+    except asyncpg.UniqueViolationError:
+        raise HTTPException(409, "이미 친구이거나 요청이 있습니다.")
     return dict(row)
 
 

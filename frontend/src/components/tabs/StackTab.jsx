@@ -44,7 +44,9 @@ export default function StackTab({
 
   // 휠 = 확대/축소(이동은 드래그로 이미 되므로 ctrl 없이 바로). React의 합성 wheel
   // 이벤트는 passive라서 preventDefault가 안 먹기 때문에 네이티브 리스너로 직접 붙인다.
-  // 의존성에 뷰포트 렌더 여부를 넣어, 책이 없다가 생기는 시점(ref가 늦게 잡히는 경우)에도
+  // 의존성에 뷰포트 렌더 여부와 viewMode를 넣어, 책이 없다가 생기는 시점(ref가 늦게 잡히는 경우)과
+  // 리스트뷰↔타워뷰 토글로 뷰포트 div가 통째로 재마운트되는 시점(toggle 후 돌아오면 ref는 새
+  // DOM 노드를 가리키는데 completedBooks.length는 안 바뀌어서 리스너가 재부착 안 되던 버그) 둘 다
   // 리스너가 제대로 다시 붙게 한다.
   useEffect(() => {
     const el = treeViewportRef.current;
@@ -55,7 +57,7 @@ export default function StackTab({
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [completedBooks.length > 0]);
+  }, [completedBooks.length > 0, viewMode]);
 
   const handleTreeDragStart = (e) => {
     if (e.target.closest('[data-book-leaf]')) return;

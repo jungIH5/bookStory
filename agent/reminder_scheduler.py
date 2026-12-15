@@ -58,27 +58,37 @@ async def _check_and_send_reminders():
     if not pool or not VAPID_PRIVATE_KEY:
         return
     async with pool.acquire() as conn:
-        window_start = datetime.now() + timedelta(minutes=REMINDER_MINUTES_BEFORE)
-        window_end = window_start + timedelta(minutes=1)
+        # 예전엔 "정확히 10분~11분 전"이라는 1분짜리 슬라이스만 봤다 — 틱이 한 번이라도
+        # 밀리거나(재시작, 느린 쿼리 등) 55초를 넘기면 그 방은 그 슬라이스가 다시 돌아오지
+        # 않아 영영 알림을 못 받았다. 대신 "아직 안 보냈고, 10분 이내로 다가온 모든 방"을
+        # 매번 다시 조회하는 방식으로 바꿔 놓치면 다음 틱에 바로 따라잡게 한다. 다만 아주
+        # 오래 방치된(스윕이 안 된) 과거 시각 방까지 뒤늦게 쏘는 건 막기 위해 하한도 둔다.
+        due_before = datetime.now() + timedelta(minutes=REMINDER_MINUTES_BEFORE)
+        not_before = datetime.now() - timedelta(hours=1)
         rooms = await conn.fetch(
             """SELECT id, title FROM dive_rooms
                WHERE status != 'ended' AND reminder_sent = FALSE
-                 AND scheduled_at >= $1 AND scheduled_at < $2""",
-            window_start, window_end,
+                 AND scheduled_at <= $1 AND scheduled_at > $2""",
+            due_before, not_before,
         )
         for room in rooms:
-            participant_ids = await conn.fetch(
-                "SELECT DISTINCT user_id FROM dive_participants WHERE room_id=$1", room["id"],
-            )
-            user_ids = [p["user_id"] for p in participant_ids if p["user_id"] is not None]
-            if user_ids:
-                subs = await conn.fetch(
-                    "SELECT * FROM push_subscriptions WHERE user_id = ANY($1::int[])", user_ids,
+            try:
+                participant_ids = await conn.fetch(
+                    "SELECT DISTINCT user_id FROM dive_participants WHERE room_id=$1", room["id"],
                 )
-                for sub in subs:
-                    await _send_push(conn, sub, room["title"], room["id"])
-            # 참가자가 없어도(아무도 안 받아도) 다시 체크하지 않도록 항상 플래그는 세운다.
-            await conn.execute("UPDATE dive_rooms SET reminder_sent = TRUE WHERE id=$1", room["id"])
+                user_ids = [p["user_id"] for p in participant_ids if p["user_id"] is not None]
+                if user_ids:
+                    subs = await conn.fetch(
+                        "SELECT * FROM push_subscriptions WHERE user_id = ANY($1::int[])", user_ids,
+                    )
+                    for sub in subs:
+                        await _send_push(conn, sub, room["title"], room["id"])
+                # 참가자가 없어도(아무도 안 받아도) 다시 체크하지 않도록 항상 플래그는 세운다.
+                await conn.execute("UPDATE dive_rooms SET reminder_sent = TRUE WHERE id=$1", room["id"])
+            except Exception:
+                # 한 방에서 예기치 않은 에러(DB 일시 오류 등)가 나도, 같은 틱의 나머지 방들은
+                # 계속 처리돼야 한다 — 여기서 reminder_sent를 안 세워서 다음 틱에 재시도된다.
+                _log.exception("방 %s 리마인더 처리 중 오류", room["id"])
 
 
 def start_scheduler():

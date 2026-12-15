@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Search, BookOpen, MessageSquare, Loader2, Mic, LogOut, Timer, UserPlus, Waves, ShieldCheck, ScanLine, Bell, BellOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_URL } from './api';
@@ -405,14 +405,17 @@ function App() {
     finally { setIsFetchingMoreSearch(false); }
   };
 
-  const handleBookClick = (book) => {
+  const handleBookClick = useCallback((book) => {
     setSelectedBook(book);
     setAnalysisResult(stripHtml(book.description || ''));
     setQuestions({ thematic: [], perspective_shift: [] });
     setIsAnalyzing(false);
-  };
+  }, []);
 
-  const handleBarcodeDetected = async (isbn) => {
+  // useCallback으로 고정 — BarcodeScanModal의 useEffect가 이 함수를 의존성으로 물고 있어서,
+  // 매 렌더마다 새로 만들어지면(App.jsx가 15~30초 주기 폴링들 때문에 자주 재렌더됨) 그때마다
+  // 카메라 스트림이 통째로 재시작돼 화면이 깜빡이고 스캔이 불안정해졌다.
+  const handleBarcodeDetected = useCallback(async (isbn) => {
     setShowBarcodeScan(false);
     try {
       const res = await fetch(`${API_URL}/api/books/by-isbn?isbn=${encodeURIComponent(isbn)}`);
@@ -425,7 +428,7 @@ function App() {
     } catch {
       setToast({ show: true, message: '책 정보를 가져오는 중 오류가 발생했습니다.' });
     }
-  };
+  }, [handleBookClick]);
 
   const handleStackBookClick = (book) => {
     setSelectedBook({ ...book, fromStack: true });

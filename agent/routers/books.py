@@ -45,11 +45,16 @@ def _merge_book_sources(*item_lists) -> list:
 def _ol_to_naver(doc: dict) -> dict:
     cover_i = doc.get("cover_i")
     isbns = doc.get("isbn") or []
+    # OpenLibrary는 한 책에 여러 판본의 ISBN-10/13이 뒤섞여 내려오고 순서도 들쭉날쭉하다.
+    # 카카오/YES24 변환 함수와 마찬가지로 13자리를 우선해야, _merge_book_sources()가 ISBN으로
+    # 매칭할 때 같은 책인데 10자리 쪽을 골라 매칭에 실패하는 일이 없다(그러면 pages 등 보강 데이터가
+    # 조용히 못 붙는다).
+    isbn13 = next((i for i in isbns if len(i) == 13), (isbns[0] if isbns else ""))
     return {
         "title": doc.get("title", ""),
         "author": (doc.get("author_name") or [""])[0],
         "image": f"https://covers.openlibrary.org/b/id/{cover_i}-M.jpg" if cover_i else "",
-        "isbn": isbns[0] if isbns else "",
+        "isbn": isbn13,
         "publisher": ((doc.get("publisher") or [""])[0]),
         "description": "",
         "pubdate": str(doc.get("first_publish_year", "")),
